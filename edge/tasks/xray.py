@@ -199,48 +199,62 @@ files.put(
     dest="/etc/systemd/system/xray.service",
 )
 
-ipv4_register = "" if not d.proxy.ipv4_sub else (
-    f"SELF_PUBLIC_IP=$(dig @208.67.222.222 myip.opendns.com +short)\n"
-    f'if [ -n "$SELF_PUBLIC_IP" ]; then\n'
+v4_plain = "" if d.proxy.warp_only_sub else (
     f"  curl -G '{d.proxy.sub_server}?token={d.proxy.reg_password}&id={host.name}_reality&traffic={d.proxy.traffic}' "
     f'--data-urlencode "subscription={{name: {host.name}_reality, type: vless, server: $SELF_PUBLIC_IP, port: {d.proxy.v2_reality_port}, uuid: {d.proxy.v2_uuid}, network: tcp, tls: true, udp: true, flow: xtls-rprx-vision, servername: download.fedoraproject.org, reality-opts: {{public-key: {d.proxy.v2_reality_pk}, short-id: {d.proxy.v2_reality_short_id}}}, client-fingerprint: chrome}}"\n'
     f"  curl -G '{d.proxy.sub_server}?token={d.proxy.reg_password}&id={host.name}_hy2&traffic={d.proxy.traffic}' "
     f'--data-urlencode "subscription={{name: {host.name}_hy2, type: hysteria2, server: $SELF_PUBLIC_IP, port: {d.proxy.hysteria2_port}, password: {d.proxy.v2_uuid}, skip-cert-verify: true, client-fingerprint: chrome}}"\n'
-) + ((
+)
+v4_warp = "" if not d.proxy.warp_uuid else (
     f"  curl -G '{d.proxy.sub_server}?token={d.proxy.reg_password}&id={host.name}_reality_warp&traffic={d.proxy.traffic}' "
     f'--data-urlencode "subscription={{name: {host.name}_reality_warp, type: vless, server: $SELF_PUBLIC_IP, port: {d.proxy.v2_reality_port}, uuid: {d.proxy.warp_uuid}, network: tcp, tls: true, udp: true, flow: xtls-rprx-vision, servername: download.fedoraproject.org, reality-opts: {{public-key: {d.proxy.v2_reality_pk}, short-id: {d.proxy.v2_reality_short_id}}}, client-fingerprint: chrome}}"\n'
     f"  curl -G '{d.proxy.sub_server}?token={d.proxy.reg_password}&id={host.name}_hy2_warp&traffic={d.proxy.traffic}' "
     f'--data-urlencode "subscription={{name: {host.name}_hy2_warp, type: hysteria2, server: $SELF_PUBLIC_IP, port: {d.proxy.hysteria2_port}, password: {d.proxy.warp_uuid}, skip-cert-verify: true, client-fingerprint: chrome}}"\n'
-) if d.proxy.warp_uuid else "") + f"fi"
+)
+ipv4_register = "" if not d.proxy.ipv4_sub or not (v4_plain + v4_warp) else (
+    f"SELF_PUBLIC_IP=$(dig -4 @ns1.google.com o-o.myaddr.l.google.com TXT +short | tr -d '\"')\n"
+    f'if [ -n "$SELF_PUBLIC_IP" ]; then\n'
+    f"{v4_plain}{v4_warp}"
+    f"fi"
+)
 
 ipv6_register = ""
-if d.proxy.ipv6_sub:
+v6_plain = "" if d.proxy.warp_only_sub else (
+    f"curl -G '{d.proxy.sub_server}?token={d.proxy.reg_password}&id={host.name}_v6_reality&traffic={d.proxy.traffic}' "
+    f'--data-urlencode "subscription={{name: {host.name}_v6_reality, type: vless, server: \\"$SELF_PUBLIC_IPV6\\", port: {d.proxy.v2_reality_port}, uuid: {d.proxy.v2_uuid}, network: tcp, tls: true, udp: true, flow: xtls-rprx-vision, servername: download.fedoraproject.org, reality-opts: {{public-key: {d.proxy.v2_reality_pk}, short-id: {d.proxy.v2_reality_short_id}}}, client-fingerprint: chrome}}"\n'
+    f"curl -G '{d.proxy.sub_server}?token={d.proxy.reg_password}&id={host.name}_v6_hy2&traffic={d.proxy.traffic}' "
+    f'--data-urlencode "subscription={{name: {host.name}_v6_hy2, type: hysteria2, server: \\"$SELF_PUBLIC_IPV6\\", port: {d.proxy.hysteria2_port}, password: {d.proxy.v2_uuid}, skip-cert-verify: true, client-fingerprint: chrome}}"\n'
+)
+v6_warp = "" if not d.proxy.warp_uuid else (
+    f"curl -G '{d.proxy.sub_server}?token={d.proxy.reg_password}&id={host.name}_v6_reality_warp&traffic={d.proxy.traffic}' "
+    f'--data-urlencode "subscription={{name: {host.name}_v6_reality_warp, type: vless, server: \\"$SELF_PUBLIC_IPV6\\", port: {d.proxy.v2_reality_port}, uuid: {d.proxy.warp_uuid}, network: tcp, tls: true, udp: true, flow: xtls-rprx-vision, servername: download.fedoraproject.org, reality-opts: {{public-key: {d.proxy.v2_reality_pk}, short-id: {d.proxy.v2_reality_short_id}}}, client-fingerprint: chrome}}"\n'
+    f"curl -G '{d.proxy.sub_server}?token={d.proxy.reg_password}&id={host.name}_v6_hy2_warp&traffic={d.proxy.traffic}' "
+    f'--data-urlencode "subscription={{name: {host.name}_v6_hy2_warp, type: hysteria2, server: \\"$SELF_PUBLIC_IPV6\\", port: {d.proxy.hysteria2_port}, password: {d.proxy.warp_uuid}, skip-cert-verify: true, client-fingerprint: chrome}}"\n'
+)
+if d.proxy.ipv6_sub and (v6_plain + v6_warp):
     ipv6_register = (
-        f"\n\nSELF_PUBLIC_IPV6=$(dig @2620:119:35::35 myip.opendns.com AAAA +short)\n"
-        f"curl -G '{d.proxy.sub_server}?token={d.proxy.reg_password}&id={host.name}_v6_reality&traffic={d.proxy.traffic}' "
-        f'--data-urlencode "subscription={{name: {host.name}_v6_reality, type: vless, server: $SELF_PUBLIC_IPV6, port: {d.proxy.v2_reality_port}, uuid: {d.proxy.v2_uuid}, network: tcp, tls: true, udp: true, flow: xtls-rprx-vision, servername: download.fedoraproject.org, reality-opts: {{public-key: {d.proxy.v2_reality_pk}, short-id: {d.proxy.v2_reality_short_id}}}, client-fingerprint: chrome}}"\n'
-        f"curl -G '{d.proxy.sub_server}?token={d.proxy.reg_password}&id={host.name}_v6_hy2&traffic={d.proxy.traffic}' "
-        f'--data-urlencode "subscription={{name: {host.name}_v6_hy2, type: hysteria2, server: $SELF_PUBLIC_IPV6, port: {d.proxy.hysteria2_port}, password: {d.proxy.v2_uuid}, skip-cert-verify: true, client-fingerprint: chrome}}"\n'
-    ) + ((
-        f"curl -G '{d.proxy.sub_server}?token={d.proxy.reg_password}&id={host.name}_v6_reality_warp&traffic={d.proxy.traffic}' "
-        f'--data-urlencode "subscription={{name: {host.name}_v6_reality_warp, type: vless, server: $SELF_PUBLIC_IPV6, port: {d.proxy.v2_reality_port}, uuid: {d.proxy.warp_uuid}, network: tcp, tls: true, udp: true, flow: xtls-rprx-vision, servername: download.fedoraproject.org, reality-opts: {{public-key: {d.proxy.v2_reality_pk}, short-id: {d.proxy.v2_reality_short_id}}}, client-fingerprint: chrome}}"\n'
-        f"curl -G '{d.proxy.sub_server}?token={d.proxy.reg_password}&id={host.name}_v6_hy2_warp&traffic={d.proxy.traffic}' "
-        f'--data-urlencode "subscription={{name: {host.name}_v6_hy2_warp, type: hysteria2, server: $SELF_PUBLIC_IPV6, port: {d.proxy.hysteria2_port}, password: {d.proxy.warp_uuid}, skip-cert-verify: true, client-fingerprint: chrome}}"\n'
-    ) if d.proxy.warp_uuid else "")
+        f"\n\nSELF_PUBLIC_IPV6=$(dig -6 @ns1.google.com o-o.myaddr.l.google.com TXT +short | tr -d '\"')\n"
+        f"{v6_plain}{v6_warp}"
+    )
 
 xhttp_register = ""
 if d.proxy.xhttp_port and d.proxy.xhttp_domain:
-    xhttp_register = (
-        f"\n\ncurl -G '{d.proxy.sub_server}?token={d.proxy.reg_password}&id={host.name}_xhttp&traffic={d.proxy.traffic}' "
+    x_plain = "" if d.proxy.warp_only_sub else (
+        f"curl -G '{d.proxy.sub_server}?token={d.proxy.reg_password}&id={host.name}_xhttp&traffic={d.proxy.traffic}' "
         f'--data-urlencode "subscription={{name: {host.name}_xhttp, type: vless, server: {d.proxy.xhttp_domain}, port: 443, uuid: {d.proxy.v2_uuid}, encryption: \'\', network: xhttp, tls: true, udp: true, servername: {d.proxy.xhttp_domain}, client-fingerprint: chrome, alpn: [h2], xhttp-opts: {{path: /{d.proxy.xhttp_path}, host: {d.proxy.xhttp_domain}, mode: {d.proxy.xhttp_mode}}}}}"\n'
+        # h3 must not use stream-up: HTTP/3 cannot carry it and the client hangs until timeout.
+        # auto resolves to packet-up on both h2 and h3; only h2 can take stream-up.
         f"curl -G '{d.proxy.sub_server}?token={d.proxy.reg_password}&id={host.name}_xhttp_h3&traffic={d.proxy.traffic}' "
-        f'--data-urlencode "subscription={{name: {host.name}_xhttp_h3, type: vless, server: {d.proxy.xhttp_domain}, port: 443, uuid: {d.proxy.v2_uuid}, encryption: \'\', network: xhttp, tls: true, udp: true, servername: {d.proxy.xhttp_domain}, client-fingerprint: chrome, alpn: [h3], xhttp-opts: {{path: /{d.proxy.xhttp_path}, host: {d.proxy.xhttp_domain}, mode: {d.proxy.xhttp_mode}}}}}"\n'
-    ) + ((
+        f'--data-urlencode "subscription={{name: {host.name}_xhttp_h3, type: vless, server: {d.proxy.xhttp_domain}, port: 443, uuid: {d.proxy.v2_uuid}, encryption: \'\', network: xhttp, tls: true, udp: true, servername: {d.proxy.xhttp_domain}, client-fingerprint: chrome, alpn: [h3], xhttp-opts: {{path: /{d.proxy.xhttp_path}, host: {d.proxy.xhttp_domain}, mode: auto}}}}"\n'
+    )
+    x_warp = "" if not d.proxy.warp_uuid else (
         f"curl -G '{d.proxy.sub_server}?token={d.proxy.reg_password}&id={host.name}_xhttp_warp&traffic={d.proxy.traffic}' "
         f'--data-urlencode "subscription={{name: {host.name}_xhttp_warp, type: vless, server: {d.proxy.xhttp_domain}, port: 443, uuid: {d.proxy.warp_uuid}, encryption: \'\', network: xhttp, tls: true, udp: true, servername: {d.proxy.xhttp_domain}, client-fingerprint: chrome, alpn: [h2], xhttp-opts: {{path: /{d.proxy.xhttp_path}, host: {d.proxy.xhttp_domain}, mode: {d.proxy.xhttp_mode}}}}}"\n'
         f"curl -G '{d.proxy.sub_server}?token={d.proxy.reg_password}&id={host.name}_xhttp_warp_h3&traffic={d.proxy.traffic}' "
-        f'--data-urlencode "subscription={{name: {host.name}_xhttp_warp_h3, type: vless, server: {d.proxy.xhttp_domain}, port: 443, uuid: {d.proxy.warp_uuid}, encryption: \'\', network: xhttp, tls: true, udp: true, servername: {d.proxy.xhttp_domain}, client-fingerprint: chrome, alpn: [h3], xhttp-opts: {{path: /{d.proxy.xhttp_path}, host: {d.proxy.xhttp_domain}, mode: {d.proxy.xhttp_mode}}}}}"\n'
-    ) if d.proxy.warp_uuid else "")
+        f'--data-urlencode "subscription={{name: {host.name}_xhttp_warp_h3, type: vless, server: {d.proxy.xhttp_domain}, port: 443, uuid: {d.proxy.warp_uuid}, encryption: \'\', network: xhttp, tls: true, udp: true, servername: {d.proxy.xhttp_domain}, client-fingerprint: chrome, alpn: [h3], xhttp-opts: {{path: /{d.proxy.xhttp_path}, host: {d.proxy.xhttp_domain}, mode: auto}}}}"\n'
+    )
+    if x_plain + x_warp:
+        xhttp_register = "\n\n" + x_plain + x_warp
 
 register_content = f"#!/bin/bash\n{ipv4_register}{ipv6_register}{xhttp_register}\n"
 
