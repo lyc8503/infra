@@ -68,10 +68,19 @@ files.put(
     dest="/etc/systemd/system/usque.service",
 )
 
-systemd.service(
-    name="Enable and start usque",
-    service="usque",
-    running=True,
-    enabled=True,
-    daemon_reload=True,
-)
+if d.proxy.warp_uuid:
+    systemd.service(
+        name="Enable and start usque",
+        service="usque",
+        running=True,
+        enabled=True,
+        daemon_reload=True,
+    )
+else:
+    systemd.service(
+        name="Disable and stop usque (no warp_uuid)",
+        service="usque",
+        running=False,
+        enabled=False,
+        daemon_reload=True,
+    )

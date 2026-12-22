@@ -120,6 +120,7 @@ config_json = {
             "protocol": "freedom",
             "settings": {}
         },
+    ] + ([
         {
             "protocol": "socks",
             "tag": "warp",
@@ -131,16 +132,16 @@ config_json = {
                     }
                 ]
             }
-        }
-    ],
+        },
+    ] if d.proxy.warp_uuid else []),
     "routing": {
         "domainStrategy": "AsIs",
-        "rules": [
+        "rules": ([
             {
                 "user": ["warp@local.lan"],
                 "outboundTag": "warp"
             }
-        ]
+        ] if d.proxy.warp_uuid else [])
     }
 }
 
