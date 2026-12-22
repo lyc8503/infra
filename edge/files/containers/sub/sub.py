@@ -6,6 +6,7 @@ import time
 import yaml
 import copy
 import json
+import re
 
 app = FastAPI()
 
@@ -31,7 +32,8 @@ rules:
   - MATCH,DIRECT
 """
 
-def get_sub(min_traffic, hysteria_up = 0, hysteria_down = 0):
+def get_sub(min_traffic, hysteria_up = 0, hysteria_down = 0, filter_pattern = ''):
+    pattern = re.compile(filter_pattern) if filter_pattern else None
     payload = {
         "proxies": [],
         "use_proxies": {
@@ -44,7 +46,10 @@ def get_sub(min_traffic, hysteria_up = 0, hysteria_down = 0):
 
         if traffic < min_traffic:
             continue
-        
+
+        if pattern and not pattern.search(id):
+            continue
+
         if hysteria_up > 0 and hysteria_down > 0 and 'type' in sub and sub['type'] == 'hysteria2':
             sub['up'] = f'{hysteria_up} Mbps'
             sub['down'] = f'{hysteria_down} Mbps'
@@ -145,15 +150,14 @@ rules:
 
 
 @app.get("/", response_class=PlainTextResponse)
-async def root(req: Request, resp: Response, admin: str = '', sign: str = '', issuer: str = '', sub: str = '', expire: int = 0, min_traffic: int = 200, up: int = 0, down: int = 0):
+async def root(req: Request, resp: Response, admin: str = '', sign: str = '', issuer: str = '', sub: str = '', expire: int = 0, min_traffic: int = 200, up: int = 0, down: int = 0, filter: str = '^nb-'):
 
     # Admin access
     if admin == os.environ['ADMIN_PASSWORD']:
-        return get_sub(-1, up, down)
+        return get_sub(-1, up, down, filter)
 
     # Sign
-    params = list(req.query_params.items())
-    params = list(filter(lambda x: x[0] not in ['host', 'sign', 'up', 'down'], params))  # host is always included in params smh
+    params = [(k, v) for k, v in req.query_params.items() if k not in ('host', 'sign', 'up', 'down')]  # host is always included in params smh
     params.sort(key=lambda x: x[0])
     sign_str = '&'.join(list(map(lambda x: f'{x[0]}={x[1]}', params)))
 
@@ -167,7 +171,7 @@ async def root(req: Request, resp: Response, admin: str = '', sign: str = '', is
     if issuer and sub and expire:
         if time.time() > expire:
             return get_expire()
-        return get_sub(min_traffic, up, down)
+        return get_sub(min_traffic, up, down, filter)
     
     resp.status_code = 400
     return 'WTF? HOW DID YOU GET HERE?'
@@ -213,6 +217,7 @@ async def signer():
     被颁发给: <input id="sub"><br/>
     有效天数: <input id="days" type="number" value="30"><br/>
     最小流量(GB): <input id="traffic" type="number" placeholder="留空则默认"><br/>(最小流量建议留空取默认值, 填写越小的值可以得到越高质量的服务器, 对于流量使用大的场景, 建议填写较大的值(参考范围:200-1000), 强烈建议不要小于200, 只在完全信任可控且流量使用小的场景下可以填写0)<br/>
+    过滤正则: <input id="filter" placeholder="可留空"><br/>
     
     <button onclick="generate()">生成签名链接</button><br/>
     
@@ -231,6 +236,11 @@ function generate() {
     const traffic = document.getElementById('traffic').value;
     if (traffic) {
         params.push(['min_traffic', traffic]);
+    }
+
+    const filter = document.getElementById('filter').value.trim();
+    if (filter) {
+        params.push(['filter', filter]);
     }
     
     params.sort();
