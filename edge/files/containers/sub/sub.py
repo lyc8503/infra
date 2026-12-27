@@ -53,7 +53,7 @@ def get_sub(min_traffic, hysteria_up = 0, hysteria_down = 0, filter_pattern = ''
         if hysteria_up > 0 and hysteria_down > 0 and 'type' in sub and sub['type'] == 'hysteria2':
             sub['up'] = f'{hysteria_up} Mbps'
             sub['down'] = f'{hysteria_down} Mbps'
-        
+
         payload['proxies'].append(sub)
         payload['use_proxies']['proxies'].append(sub['name'])
 
@@ -74,7 +74,7 @@ def get_sub(min_traffic, hysteria_up = 0, hysteria_down = 0, filter_pattern = ''
             payload['use_proxies']['proxies'].append(p['name'])
 
     payload = yaml.dump(payload, allow_unicode=True).replace("use_proxies:", "use_proxies: &use_proxies")
-    
+
     return """mixed-port: 7890
 allow-lan: true
 mode: rule
@@ -96,25 +96,7 @@ proxy-groups:
   - name: 代理选择
     type: select
     <<: *use_proxies
-  
-  - name: 国内直连
-    type: select
-    proxies:
-      - DIRECT
-      - 代理选择
-  
-  - name: 海外网站
-    type: select
-    proxies:
-      - 代理选择
-      - DIRECT
 
-  - name: 漏网之鱼
-    type: select
-    proxies:
-      - 代理选择
-      - DIRECT
-  
   - name: 南大校内
     type: select
     include-all-proxies: true
@@ -141,11 +123,11 @@ rules:
   - IP-CIDR,172.16.0.0/12,南大校内
 
   - GEOSITE,win-spy,REJECT
-  - GEOSITE,gfw,海外网站
-  - GEOSITE,CN,国内直连
+  - GEOSITE,gfw,代理选择
+  - GEOSITE,CN,DIRECT
   - GEOIP,private,DIRECT
-  - GEOIP,CN,国内直连
-  - MATCH,漏网之鱼
+  - GEOIP,CN,DIRECT
+  - MATCH,代理选择
 """.replace("###PAYLOAD###", payload)
 
 
