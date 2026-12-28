@@ -4,11 +4,7 @@ from dataclasses import dataclass, field
 @dataclass
 class ProxyConfig:
     hysteria2_port: int = 61145
-    v2_reality_port: int = 443
-    v2_reality_dest: str = "download.fedoraproject.org:443"
-    v2_reality_sk: str = ""
-    v2_reality_pk: str = ""
-    v2_reality_short_id: str = "ae"
+    mieru_port: int = 19198
     traffic: int = 100
     ipv4_sub: bool = True
     ipv6_sub: bool = False
@@ -24,6 +20,11 @@ class ProxyConfig:
     warp_uuid: str = ""
     sub_server: str = ""
     reg_password: str = ""
+    # WARP (MASQUE h2) outbound for the "warp" user; empty = no WARP
+    warp_private_key: str = ""  # ECDSA private key, base64 (usque config.json)
+    warp_public_key: str = ""   # CF endpoint public key, base64 (PEM stripped)
+    warp_ipv4: str = "172.16.0.2"
+    warp_ipv6: str = ""
 
 
 @dataclass

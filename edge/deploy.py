@@ -7,10 +7,10 @@ MODULE = os.environ.get("MODULE", "")
 if MODULE == "dn42":
     if host.data.get("dn42"):
         local.include("tasks/dn42.py")
-elif MODULE == "xray":
-    # a fast path to only update xray related stuff
+elif MODULE == "clash":
+    # a fast path to only update the proxy server (mihomo) related stuff
     if host.data.get("proxy"):
-        local.include("tasks/xray.py")
+        local.include("tasks/clash.py")
 else:
     # common APT packages, hostname, zram config, BBR
     local.include("tasks/common.py")
@@ -22,10 +22,9 @@ else:
     if host.data.get("push_endpoint"):
         local.include("tasks/metrics.py")
 
-    # usque (WARP MASQUE) then xray (vless / hysteria2) and registration
+    # mihomo proxy server (mieru / hysteria2 / xhttp) and registration
     if host.data.get("proxy"):
-        local.include("tasks/usque.py")
-        local.include("tasks/xray.py")
+        local.include("tasks/clash.py")
 
     # misc server (sub / tgbot / log)
     if host.data.get("misc"):
