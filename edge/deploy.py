@@ -11,6 +11,10 @@ elif MODULE == "clash":
     # a fast path to only update the proxy server (mihomo) related stuff
     if host.data.get("proxy"):
         local.include("tasks/clash.py")
+elif MODULE == "guard":
+    # a fast path to only update the vnstat traffic guard
+    if host.data.get("traffic_guard"):
+        local.include("tasks/guard.py")
 else:
     # common APT packages, hostname, zram config, BBR
     local.include("tasks/common.py")
@@ -30,6 +34,10 @@ else:
     if host.data.get("misc"):
         local.include("tasks/containers.py")
         local.include("tasks/caddy.py")
+
+    # vnstat traffic guard (daily/monthly limit -> block inbound except tcp/22)
+    if host.data.get("traffic_guard"):
+        local.include("tasks/guard.py")
 
     # tor relay
     if host.data.get("tor_relay"):

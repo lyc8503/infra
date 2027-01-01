@@ -5,6 +5,7 @@ from dataclasses import dataclass, field
 class ProxyConfig:
     hysteria2_port: int = 61145
     mieru_port: int = 19198
+    mieru_traffic_pattern: str = "0"
     traffic: int = 100
     ipv4_sub: bool = True
     ipv6_sub: bool = False
@@ -97,9 +98,9 @@ class TorRelayConfig:
 
 
 @dataclass
-class TrafficLimitConfig:
-    # poweroff once vnstat's current-month rx+tx reaches this many GB; 0 = disabled
-    monthly_limit_gb: int = 0
+class TrafficGuardConfig:
+    daily_limit_gb: float = 20.0
+    monthly_limit_gb: float = 180.0
 
 
 @dataclass
@@ -115,5 +116,5 @@ class HostData:
     misc: MiscConfig | None = None
     dn42: DN42Config | None = None
     tor_relay: TorRelayConfig | None = None
-    traffic_limit: TrafficLimitConfig | None = None
+    traffic_guard: TrafficGuardConfig | None = None
     frps_token: str | None = None

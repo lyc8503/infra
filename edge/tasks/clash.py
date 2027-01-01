@@ -108,7 +108,7 @@ config_content = yaml.safe_dump(
     {
         "mode": "rule",
         "log-level": "warning",
-        "ipv6": True,
+        "ipv6": bool(p.ipv6_sub),
         "listeners": listeners,
         "proxies": proxies,
         "rules": rules,
@@ -135,15 +135,16 @@ def reg_line(node_id, subscription):
 def family_register(suffix, ip_var):
     """Register mieru/hysteria2 nodes for one IP family ($SELF_PUBLIC_IP / $SELF_PUBLIC_IPV6)."""
     srv = f'\\"${ip_var}\\"'
+    tp = f", traffic-pattern: {p.mieru_traffic_pattern}" if p.mieru_traffic_pattern not in ("", "0") else ""
     out = ""
     if not p.warp_only_sub:
         out += reg_line(f"_{suffix}mieru",
-                        f"name: {host.name}_{suffix}mieru, type: mieru, server: {srv}, port: {p.mieru_port}, transport: TCP, username: direct, password: {p.v2_uuid}")
+                        f"name: {host.name}_{suffix}mieru, type: mieru, server: {srv}, port: {p.mieru_port}, transport: TCP, username: direct, password: {p.v2_uuid}{tp}, handshake-mode: HANDSHAKE_NO_WAIT")
         out += reg_line(f"_{suffix}hy2",
                         f"name: {host.name}_{suffix}hy2, type: hysteria2, server: {srv}, port: {p.hysteria2_port}, password: {p.v2_uuid}, skip-cert-verify: true, client-fingerprint: chrome")
     if p.warp_uuid:
         out += reg_line(f"_{suffix}mieru_warp",
-                        f"name: {host.name}_{suffix}mieru_warp, type: mieru, server: {srv}, port: {p.mieru_port}, transport: TCP, username: warp, password: {p.warp_uuid}")
+                        f"name: {host.name}_{suffix}mieru_warp, type: mieru, server: {srv}, port: {p.mieru_port}, transport: TCP, username: warp, password: {p.warp_uuid}{tp}, handshake-mode: HANDSHAKE_NO_WAIT")
         out += reg_line(f"_{suffix}hy2_warp",
                         f"name: {host.name}_{suffix}hy2_warp, type: hysteria2, server: {srv}, port: {p.hysteria2_port}, password: {p.warp_uuid}, skip-cert-verify: true, client-fingerprint: chrome")
     return out
